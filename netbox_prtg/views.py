@@ -8,9 +8,10 @@ import logging
 
 from dcim.models import Device
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views import View
 from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
@@ -390,3 +391,41 @@ class ExportDeviceView(LoginRequiredMixin, View):
         except Exception as e:
             logger.error(f"Export to PRTG failed: {e}")
             return JsonResponse({"success": False, "error": str(e)})
+
+
+class SyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """PRTG <-> NetBox: device diff and prtg_device_id/status changes to review and apply. Never writes to PRTG."""
+
+    permission_required = "dcim.view_device"
+    template_name = "netbox_prtg/sync.html"
+
+    def get(self, request):
+        from .sync import build, options
+
+        try:
+            plan = build(refresh=bool(request.GET.get("refresh")))
+        except Exception as e:
+            logger.exception("PRTG sync plan failed")
+            return render(request, self.template_name, {"error": str(e)})
+        user = request.user
+        can_change = user.has_perm("dcim.change_device") or user.has_perm("virtualization.change_virtualmachine")
+        return render(
+            request,
+            self.template_name,
+            {"plan": plan, "options": options(), "can_change": can_change},
+        )
+
+    def post(self, request):
+        from .sync import apply
+
+        selected = set(request.POST.getlist("row"))
+        fingerprints = {k: request.POST.get(f"fp:{k}", "") for k in selected}
+        result = apply(selected, fingerprints, request.user)
+        messages.success(
+            request,
+            f"Updated status on {len(result['status'])}, prtg_device_id on {len(result['prtg_id'])}, "
+            f"skipped {len(result['skipped'])}.",
+        )
+        for row, reason in result["skipped"]:
+            messages.warning(request, f"Skipped {row}: {reason}")
+        return redirect("plugins:netbox_prtg:sync")

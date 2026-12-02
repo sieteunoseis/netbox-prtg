@@ -6,6 +6,7 @@ Includes caching to minimize API calls.
 """
 
 import logging
+import re
 from typing import Optional
 from urllib.parse import urljoin
 
@@ -319,6 +320,19 @@ class PRTGClient:
 
         cache.set(cache_key, summary, cache_timeout)
         return summary
+
+    def get_table(self, content: str, columns: str) -> list:
+        """Every row of a PRTG table (devices, sensors, ...). Raises RuntimeError on an API error."""
+        result = self._make_request("/api/table.json", {"content": content, "columns": columns, "count": "100000"})
+        if "error" in result:
+            raise RuntimeError(f"PRTG {content} table: {result['error']}")
+        return result.get(content, [])
+
+    def get_cluster_master_name(self) -> Optional[str]:
+        """Current cluster master node name, from `Cluster Node "NAME" (Current Master)`; None if not a cluster."""
+        result = self._make_request("/api/getstatus.htm", {"id": "0"})
+        match = re.search(r'"([^"]+)"', str(result.get("ClusterNodeName") or ""))
+        return match.group(1) if match else None
 
     def get_device_url(self, device_id: int) -> str:
         """

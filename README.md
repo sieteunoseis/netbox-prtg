@@ -20,6 +20,7 @@ A NetBox plugin that displays PRTG Network Monitor status on Device and Virtual 
 - **Direct Links**: Quick link to view the device in PRTG
 - **Caching**: Configurable caching to minimize API calls
 - **Custom Field**: Optional `prtg_device_id` field for explicit device mapping
+- **NetBox Sync**: Compare PRTG with NetBox, fill `prtg_device_id`, and set NetBox status from PRTG ping results (review before applying)
 
 ## Screenshots
 
@@ -112,6 +113,14 @@ Optional `PLUGINS_CONFIG["netbox_prtg"]` keys that control where the plugin appe
 | `timeout` | int | `30` | API request timeout in seconds |
 | `cache_timeout` | int | `60` | How long to cache API responses in seconds |
 | `verify_ssl` | bool | `True` | Verify SSL certificates |
+| `sync_strip_domains` | list | `[]` | Domain suffixes removed before comparing names (e.g. `[".example.com"]`) |
+| `sync_ignore_groups` | list | `[]` | PRTG groups left out of the sync page entirely |
+| `sync_ignore_tags` | list | `["netbox-ignore"]` | PRTG devices with any of these tags are left out entirely |
+| `sync_cluster_node_names` | list | `[]` | Every PRTG cluster node name. PRTG's API only reports the current master, so list all members to match the cluster's self-device. |
+| `sync_endpoint_roles` | list | `[]` | NetBox device roles PRTG never monitors; not reported as missing from PRTG |
+| `sync_status_filter` | string | `"active"` | NetBox status that counts as "should be in PRTG" (`""` = any) |
+| `sync_inactive_statuses` | list | `["offline", "decommissioning", "planned", "failed"]` | NetBox statuses set to `active` when the PRTG ping sensor is up |
+| `sync_cache_timeout` | int | `300` | Seconds to cache the PRTG device and sensor tables for the sync page |
 
 ### Getting a PRTG API Token
 
@@ -151,6 +160,19 @@ When a device is not found in PRTG, you can export it directly:
 2. The device is created in the "NetBox Import" group
 3. Auto-discovery runs to detect available sensors
 4. Move the device to the appropriate group in PRTG as needed
+
+### NetBox Sync
+
+**PRTG > NetBox Sync** (`/plugins/prtg/sync/`) compares PRTG with NetBox. PRTG is treated as the source of truth and is never changed. NetBox only changes for rows you tick and apply; every applied row is re-checked against current data, change-logged, and gets a journal entry.
+
+| Section | What it does |
+|---------|--------------|
+| Status | PRTG Ping v2 sensor up while NetBox is in `sync_inactive_statuses` &rarr; `active`. Every ping sensor down while NetBox is `active` &rarr; `offline`. Paused/unknown sensors are skipped. IP-only matches are shown but not changed. |
+| prtg_device_id | Sets the custom field on devices/VMs matched to exactly one PRTG device. Records matching several PRTG devices are listed to fix by hand. |
+| In PRTG, missing from NetBox | PRTG devices with no NetBox device, VM, IP address or VIP DNS name match (report only) |
+| In NetBox, not in PRTG | NetBox devices/VMs with `sync_status_filter` status that PRTG does not monitor (report only) |
+
+Matching uses the PRTG device name and host against NetBox device/VM names, IP addresses (resolved to their assigned device/VM) and VIP DNS names. PRTG's own probe/core self-devices are matched by probe name or `sync_cluster_node_names`. Viewing needs `dcim.view_device`; applying needs change permission on the device or VM.
 
 ### Status Indicators
 
@@ -194,6 +216,7 @@ flake8 netbox_prtg/
 The plugin uses the following PRTG API endpoints:
 
 - `GET /api/status.json` - Test connection
+- `GET /api/getstatus.htm` - Current cluster master node (NetBox Sync)
 - `GET /api/table.json?content=devices` - Find devices by hostname
 - `GET /api/table.json?content=sensors` - Get device sensors
 - `GET /api/table.json?content=groups` - Find groups
@@ -206,6 +229,12 @@ The plugin uses the following PRTG API endpoints:
 - [ ] Sensor alerts history
 - [ ] Bulk device status view
 - [ ] Conditional tab visibility
+
+## Support
+
+If you find this plugin helpful, consider supporting development:
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?style=flat&logo=buy-me-a-coffee)](https://buymeacoffee.com/automatebldrs)
 
 ## License
 

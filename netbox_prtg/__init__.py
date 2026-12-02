@@ -10,7 +10,7 @@ import logging
 from django.db.models.signals import post_migrate
 from netbox.plugins import PluginConfig
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +98,15 @@ class PRTGConfig(PluginConfig):
         "cache_timeout": 60,  # Cache sensor data for 60 seconds
         "verify_ssl": True,  # SSL verification (default True for security)
         "vendor_icons": {},  # Manufacturer name -> PRTG icon filename
+        # NetBox Sync page (PRTG <-> NetBox diff, prtg_device_id and ping-status sync)
+        "sync_strip_domains": [],  # domain suffixes removed before comparing names, e.g. [".example.com"]
+        "sync_ignore_groups": [],  # PRTG group names left out entirely
+        "sync_ignore_tags": ["netbox-ignore"],  # PRTG device tags left out entirely
+        "sync_cluster_node_names": [],  # every PRTG cluster member (the API only reports the current master)
+        "sync_endpoint_roles": [],  # NetBox device roles PRTG never monitors (not reported as missing)
+        "sync_status_filter": "active",  # NetBox status counted as "should be in PRTG" ("" = any)
+        "sync_inactive_statuses": ["offline", "decommissioning", "planned", "failed"],  # ping up -> active
+        "sync_cache_timeout": 300,  # seconds to cache the PRTG device/sensor tables
     }
 
     def ready(self):

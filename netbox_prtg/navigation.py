@@ -9,6 +9,16 @@ _menu = PluginMenu(
     label="PRTG",
     groups=(
         (
+            "Sync",
+            (
+                PluginMenuItem(
+                    link="plugins:netbox_prtg:sync",
+                    link_text="NetBox Sync",
+                    permissions=["dcim.view_device"],
+                ),
+            ),
+        ),
+        (
             "Settings",
             (
                 PluginMenuItem(

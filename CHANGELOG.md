@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-02
+
+### Added
+- **NetBox Sync** page (`/plugins/prtg/sync/`, menu: PRTG > NetBox Sync), ported from the Windmill PRTG/NetBox diff and status-check scripts. PRTG is never written to.
+  - Status: PRTG Ping v2 up while NetBox is offline/decommissioning/planned/failed -> active; every ping sensor down while NetBox is active -> offline. Review, tick rows, apply.
+  - `prtg_device_id`: fill or correct the custom field on devices/VMs matched to exactly one PRTG device; ambiguous matches listed for manual fixing.
+  - Report: PRTG devices missing from NetBox (matched against devices, VMs, IP addresses and VIP DNS names) and active NetBox devices/VMs not in PRTG.
+  - Applied rows are re-checked against current data first, are change-logged, and get a journal entry.
+- `sync_*` settings: `sync_strip_domains`, `sync_ignore_groups`, `sync_ignore_tags`, `sync_cluster_node_names`, `sync_endpoint_roles`, `sync_status_filter`, `sync_inactive_statuses`, `sync_cache_timeout`
+
 ## [0.5.0] - 2026-11-17
 
 ### Added
