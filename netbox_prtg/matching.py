@@ -291,6 +291,9 @@ def _diff(plan: Plan, index: Index, devices: list, cluster_names: set):
     plan.counts["netbox_endpoints_skipped"] = skipped
 
 
+NAME_VIAS = ("device name", "host name")
+
+
 def _id_updates(plan: Plan, index: Index, devices: list):
     matches = {}  # record key -> (Record, {objid: (device, via)})
     for d in devices:
@@ -305,6 +308,12 @@ def _id_updates(plan: Plan, index: Index, devices: list):
     for rec, by_objid in matches.values():
         if rec.prtg_device_id in by_objid:
             continue  # already points at one of its PRTG devices
+        if len(by_objid) > 1:
+            # A name match beats IP/VIP matches (e.g. a NetScaler's own PRTG device vs. the
+            # monitors of VIPs assigned to it); only a tie between names is ambiguous.
+            by_name = {k: v for k, v in by_objid.items() if v[1] in NAME_VIAS}
+            if by_name:
+                by_objid = by_name
         if len(by_objid) > 1:
             plan.id_conflicts.append((rec, [d for d, _ in by_objid.values()]))
             continue

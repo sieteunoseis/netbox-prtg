@@ -67,6 +67,23 @@ def test_prtg_device_id_updates_and_conflicts():
     assert [(r.name, sorted(d["objid"] for d in ds)) for r, ds in plan.id_conflicts] == [("c", [12, 13])]
 
 
+def test_name_match_beats_vip_matches():
+    # NetScaler: its own PRTG device by name, plus VIP monitors whose host is a VIP assigned to it.
+    prtg = [dev(20, "ns1"), dev(21, "vip-a.example.com", host="10.5.5.1"), dev(22, "vip-b", host="vip-b.example.com")]
+    records = [rec(m.DEVICE, 1, "ns1")]
+    ips = [
+        m.IpRow(5, "10.5.5.1", "", "vip", "active", (m.DEVICE, 1)),
+        m.IpRow(6, "10.5.5.2", "vip-b.example.com", "vip", "active", (m.DEVICE, 1)),
+    ]
+    plan = m.build_plan(prtg, [], None, records, ips, OPTS)
+    assert [(u.record.name, u.new_id, u.via) for u in plan.id_updates] == [("ns1", 20, "device name")]
+    assert plan.id_conflicts == []
+
+    # Only IP/VIP matches and no name match: still ambiguous.
+    plan = m.build_plan(prtg[1:], [], None, records, ips, OPTS)
+    assert [(r.name, sorted(d["objid"] for d in ds)) for r, ds in plan.id_conflicts] == [("ns1", [21, 22])]
+
+
 def test_status_changes():
     prtg = [dev(1, "up-off"), dev(2, "down-act"), dev(3, "fine"), dev(4, "paused"), dev(5, "ip-only", "10.1.1.1")]
     records = [rec(m.DEVICE, 1, "up-off", "offline"), rec(m.VM, 2, "down-act"), rec(m.DEVICE, 3, "fine")]

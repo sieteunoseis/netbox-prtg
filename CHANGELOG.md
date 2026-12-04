@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-04
+
+### Fixed
+- NetBox Sync `prtg_device_id`: a device/VM matched by name and also by IP/VIP (e.g. a NetScaler plus the monitors of VIPs assigned to it) now takes the name match instead of being listed as ambiguous. Ties between name matches are still ambiguous.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
