@@ -13,7 +13,7 @@ _menu = PluginMenu(
             (
                 PluginMenuItem(
                     link="plugins:netbox_prtg:sync",
-                    link_text="NetBox Sync",
+                    link_text="Sync",
                     permissions=["dcim.view_device"],
                 ),
             ),
