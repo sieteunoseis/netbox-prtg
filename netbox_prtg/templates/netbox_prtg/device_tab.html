@@ -4,6 +4,14 @@
 {% block content %}
 <div class="row">
     <div class="col-12">
+        {% if stale_device_id %}
+        <div class="alert alert-warning">
+            <i class="mdi mdi-alert"></i>
+            Custom field <strong>prtg_device_id</strong> is set to <strong>{{ stale_device_id }}</strong>, but PRTG has no device with that ID.
+            {% if prtg_device %}Showing the PRTG device found by name instead.{% endif %}
+            Clear or update the field.
+        </div>
+        {% endif %}
         {% if error %}
         <!-- Configuration Error -->
         <div class="alert alert-warning">

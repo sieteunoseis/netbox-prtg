@@ -95,6 +95,25 @@ def get_export_info(device):
         return device.name, host, False, None
 
 
+def resolve_prtg_device(client, prtg_device_id, lookup_name):
+    """
+    Find the PRTG device for an object.
+
+    A pinned prtg_device_id is checked against PRTG first. If PRTG no longer
+    has that device, fall back to a name search and return the stale ID so
+    the tab can say so. Returns (prtg_device or None, stale_id or None).
+    """
+    if prtg_device_id:
+        device = client.get_device_by_id(prtg_device_id)
+        if device and "error" in device:
+            # PRTG unreachable: trust the pinned ID rather than report "not found"
+            return {"objid": prtg_device_id, "name": lookup_name, "cached": False}, None
+        if device:
+            return device, None
+        return client.find_device_by_hostname(lookup_name), prtg_device_id
+    return client.find_device_by_hostname(lookup_name), None
+
+
 @register_model_view(Device, name="prtg_monitoring", path="prtg")
 class DevicePRTGView(generic.ObjectView):
     """Display PRTG monitoring status for a device."""
@@ -138,19 +157,8 @@ class DevicePRTGView(generic.ObjectView):
         if hasattr(device, "custom_field_data") and device.custom_field_data:
             prtg_device_id = device.custom_field_data.get("prtg_device_id")
 
-        prtg_device = None
-
-        # If we have a direct device ID, use it
-        if prtg_device_id:
-            # Build a minimal device dict
-            prtg_device = {
-                "objid": prtg_device_id,
-                "name": lookup_name,
-                "cached": False,
-            }
-        else:
-            # Search by hostname (VC name for members)
-            prtg_device = client.find_device_by_hostname(lookup_name)
+        prtg_device, stale_id = resolve_prtg_device(client, prtg_device_id, lookup_name)
+        context["stale_device_id"] = stale_id
 
         if not prtg_device:
             context["not_found"] = True
@@ -210,18 +218,8 @@ class VMPRTGView(generic.ObjectView):
         if hasattr(vm, "custom_field_data") and vm.custom_field_data:
             prtg_device_id = vm.custom_field_data.get("prtg_device_id")
 
-        prtg_device = None
-
-        # If we have a direct device ID, use it
-        if prtg_device_id:
-            prtg_device = {
-                "objid": prtg_device_id,
-                "name": vm.name,
-                "cached": False,
-            }
-        else:
-            # Search by hostname
-            prtg_device = client.find_device_by_hostname(vm.name)
+        prtg_device, stale_id = resolve_prtg_device(client, prtg_device_id, vm.name)
+        context["stale_device_id"] = stale_id
 
         if not prtg_device:
             context["not_found"] = True

@@ -181,6 +181,40 @@ class PRTGClient:
 
         return None
 
+    def get_device_by_id(self, device_id) -> Optional[dict]:
+        """
+        Look up a PRTG device by object ID.
+
+        Returns:
+            dict: Device info if it exists, None if PRTG has no such device,
+            or {"error": "..."} if PRTG could not be queried.
+        """
+        cache_key = f"prtg_device_id_{device_id}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            cached["cached"] = True
+            return cached
+
+        result = self._make_request(
+            "/api/table.json",
+            {
+                "content": "devices",
+                "columns": "objid,name,host,status,message,group",
+                "filter_objid": str(device_id),
+            },
+        )
+        if "error" in result:
+            return result
+
+        devices = result.get("devices", [])
+        if not devices:
+            return None
+
+        device = devices[0]
+        device["cached"] = False
+        cache.set(cache_key, device, self.cache_timeout)
+        return device
+
     def get_device_sensors(self, device_id: int) -> list:
         """
         Get all sensors for a device.

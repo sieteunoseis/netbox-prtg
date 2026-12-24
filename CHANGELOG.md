@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3] - 2026-12-24
+
+### Fixed
+- Device and VM PRTG tabs trusted the `prtg_device_id` custom field without checking it, so a device removed from PRTG still showed as monitored. The pinned ID is now checked against PRTG; if PRTG has no such device, the tab falls back to the name search and warns that the ID is stale. If PRTG cannot be reached, the pinned ID is still used
+
 ## [0.6.2] - 2026-12-17
 
 ### Changed
