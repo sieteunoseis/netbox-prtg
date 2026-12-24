@@ -18,9 +18,10 @@ from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
 from .forms import PRTGSettingsForm
-from .prtg_client import get_client
+from .prtg_client import RedactFilter, get_client, redact
 
 logger = logging.getLogger(__name__)
+logger.addFilter(RedactFilter())
 
 # Tab order on object pages; override with PLUGINS_CONFIG["netbox_prtg"]["tab_weight"]
 TAB_WEIGHT = settings.PLUGINS_CONFIG.get("netbox_prtg", {}).get("tab_weight", 9006)
@@ -388,7 +389,7 @@ class ExportDeviceView(LoginRequiredMixin, View):
 
         except Exception as e:
             logger.error(f"Export to PRTG failed: {e}")
-            return JsonResponse({"success": False, "error": str(e)})
+            return JsonResponse({"success": False, "error": redact(e)})
 
 
 class SyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -404,7 +405,7 @@ class SyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
             plan = build(refresh=bool(request.GET.get("refresh")))
         except Exception as e:
             logger.exception("PRTG sync plan failed")
-            return render(request, self.template_name, {"error": str(e)})
+            return render(request, self.template_name, {"error": redact(e)})
         user = request.user
         can_change = user.has_perm("dcim.change_device") or user.has_perm("virtualization.change_virtualmachine")
         return render(

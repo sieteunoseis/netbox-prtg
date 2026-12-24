@@ -14,7 +14,29 @@ import requests
 from django.conf import settings
 from django.core.cache import cache
 
+_SECRET_PARAM = re.compile(r"(apitoken|passhash|password)=[^&\s'\"]*", re.IGNORECASE)
+
+
+def redact(text) -> str:
+    """Hide PRTG credentials in URLs (requests puts the full URL, token included, in its errors)."""
+    return _SECRET_PARAM.sub(r"\1=***", str(text))
+
+
+class RedactFilter(logging.Filter):
+    """Logging filter that hides PRTG credentials in messages and tracebacks."""
+
+    def filter(self, record):
+        record.msg = redact(record.getMessage())
+        record.args = None
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = redact(record.exc_text)
+        return True
+
+
 logger = logging.getLogger(__name__)
+logger.addFilter(RedactFilter())
 
 
 class PRTGClient:
@@ -75,16 +97,16 @@ class PRTGClient:
             return {"error": "Request timed out"}
         except requests.ConnectionError as e:
             logger.error(f"PRTG API connection error: {e}")
-            return {"error": f"Connection failed: {e}"}
+            return {"error": redact(f"Connection failed: {e}")}
         except requests.HTTPError as e:
             if e.response.status_code == 401:
                 logger.error("PRTG API authentication failed - check API token")
                 return {"error": "Authentication failed - check API token"}
             logger.error(f"PRTG API HTTP error: {e}")
-            return {"error": f"HTTP error: {e}"}
+            return {"error": redact(f"HTTP error: {e}")}
         except requests.RequestException as e:
             logger.error(f"PRTG API request failed: {e}")
-            return {"error": str(e)}
+            return {"error": redact(e)}
         except ValueError as e:
             logger.error(f"PRTG API invalid JSON response: {e}")
             return {"error": "Invalid response from PRTG"}
@@ -538,10 +560,10 @@ class PRTGClient:
             if e.response.status_code == 400:
                 return {"error": "Bad request - device may already exist or invalid parameters"}
             logger.error(f"Failed to create PRTG device: {e}")
-            return {"error": f"HTTP error: {e}"}
+            return {"error": redact(f"HTTP error: {e}")}
         except requests.RequestException as e:
             logger.error(f"Failed to create PRTG device: {e}")
-            return {"error": str(e)}
+            return {"error": redact(e)}
 
     def set_object_property(self, object_id: int, name: str, value: str) -> bool:
         """

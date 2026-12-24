@@ -15,9 +15,10 @@ from ipam.models import IPAddress
 from virtualization.models import VirtualMachine
 
 from .matching import DEVICE, VM, IpRow, Options, Record, build_plan
-from .prtg_client import get_client
+from .prtg_client import RedactFilter, get_client, redact
 
 logger = logging.getLogger(__name__)
+logger.addFilter(RedactFilter())
 
 CACHE_KEY = "netbox_prtg_sync_prtg_data"
 MODELS = {DEVICE: Device, VM: VirtualMachine}
@@ -146,7 +147,7 @@ def apply(selected: set, fingerprints: dict, user) -> dict:
                 name = _apply_one(row, change, user)
         except Exception as e:  # one bad row must not stop the rest
             logger.exception("PRTG sync row %s failed", row)
-            result["skipped"].append((row, str(e)))
+            result["skipped"].append((row, redact(e)))
             continue
         result["status" if row.startswith("status:") else "prtg_id"].append(name)
     return result

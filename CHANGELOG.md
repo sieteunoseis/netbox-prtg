@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4] - 2026-12-24
+
+### Security
+- The PRTG API token no longer appears in NetBox logs or on plugin pages. `requests` includes the full request URL, `apitoken` included, in its error messages, and the plugin logged and displayed those messages as-is. Credentials in URLs (`apitoken`, `passhash`, `password`) are now replaced with `***` in error text and in log messages and tracebacks from the plugin
+
 ## [0.6.3] - 2026-12-24
 
 ### Fixed
